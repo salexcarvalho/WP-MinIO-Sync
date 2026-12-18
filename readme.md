@@ -31,7 +31,7 @@ O **WP MinIO Sync (Ciclo Unificado + Log)** é um plugin para WordPress que sinc
 2. Preencha os campos de configuração:
    - **Endpoint:** URL do servidor MinIO (ex.: `https://seu-minio.com:9000`).
    - **Bucket:** Nome do bucket.
-   - **Região:** Região (ex.: `us-east-1`, `ses-mg-prod` etc.).
+   - **Região:** Região (ex.: `us-east-1`).
    - **Access Key:** Chave de acesso.
    - **Secret Key:** Chave secreta.
    - **Debug Log:** Se definido como "Sim", mensagens de log serão registradas no `error_log`.
