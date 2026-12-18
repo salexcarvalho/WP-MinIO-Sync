@@ -642,11 +642,11 @@ function wp_minio_sync_download_period_cycle_callback() {
         wp_send_json_error( [ 'message' => 'Permissão negada.' ] );
     }
 
-    $start_date = isset($_POST['start_date']) ? sanitize_text_field($_POST['start_date']) : '';
-    $end_date   = isset($_POST['end_date']) ? sanitize_text_field($_POST['end_date']) : '';
-    $offset     = isset($_POST['offset']) ? intval($_POST['offset']) : 0;
+    $start_date = isset($_POST['start_date']) ? sanitize_text_field(wp_unslash($_POST['start_date'])) : '';
+    $end_date   = isset($_POST['end_date']) ? sanitize_text_field(wp_unslash($_POST['end_date'])) : '';
+    $offset     = isset($_POST['offset']) ? absint(wp_unslash($_POST['offset'])) : 0;
 
-    if ( empty( $start_date ) || empty( $end_date ) ) {
+    if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $start_date ) || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $end_date ) ) {
         wp_send_json_error( [ 'message' => 'Datas inválidas.' ] );
     }
 

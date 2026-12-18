@@ -30,14 +30,14 @@ function wp_minio_sync_register_settings()
 
     add_settings_section(
         'wp_minio_sync_main_section',
-        'Configurações do MinIO',
+        __('Configurações do MinIO', 'wp-minio-sync'),
         null,
         'wp-minio-sync'
     );
 
     add_settings_field('endpoint',   'Endpoint',   'wp_minio_sync_render_field_endpoint',   'wp-minio-sync', 'wp_minio_sync_main_section');
     add_settings_field('bucket',     'Bucket',     'wp_minio_sync_render_field_bucket',     'wp-minio-sync', 'wp_minio_sync_main_section');
-    add_settings_field('region',     'Região',     'wp_minio_sync_render_field_region',     'wp-minio-sync', 'wp_minio_sync_main_section');
+    add_settings_field('region',     __('Região', 'wp-minio-sync'),     'wp_minio_sync_render_field_region',     'wp-minio-sync', 'wp_minio_sync_main_section');
     add_settings_field('access_key', 'Access Key', 'wp_minio_sync_render_field_access_key', 'wp-minio-sync', 'wp_minio_sync_main_section');
     add_settings_field('secret_key', 'Secret Key', 'wp_minio_sync_render_field_secret_key', 'wp-minio-sync', 'wp_minio_sync_main_section');
     add_settings_field('debug',      'Debug Log',  'wp_minio_sync_render_field_debug',      'wp-minio-sync', 'wp_minio_sync_main_section');
@@ -66,7 +66,7 @@ function wp_minio_sync_render_field_region()
 {
     $opts = wp_minio_sync_get_options();
 ?>
-    <input type="text" name="wp_minio_sync_options[region]" value="<?php echo esc_attr($opts['region']); ?>" style="width:200px;" placeholder="us-east-1, ses-mg-prod etc." />
+    <input type="text" name="wp_minio_sync_options[region]" value="<?php echo esc_attr($opts['region']); ?>" style="width:200px;" placeholder="us-east-1" />
 <?php
 }
 
@@ -105,7 +105,7 @@ function wp_minio_sync_render_field_debug()
 function wp_minio_sync_sanitize_options($input)
 {
     $output = [];
-    $output['endpoint']   = isset($input['endpoint'])   ? trim(sanitize_text_field($input['endpoint']))   : '';
+    $output['endpoint']   = isset($input['endpoint'])   ? esc_url_raw(trim($input['endpoint']))              : '';
     $output['bucket']     = isset($input['bucket'])     ? trim(sanitize_text_field($input['bucket']))     : '';
     $output['region']     = isset($input['region'])     ? trim(sanitize_text_field($input['region']))     : '';
     $output['access_key'] = isset($input['access_key']) ? trim(sanitize_text_field($input['access_key'])) : '';
@@ -136,11 +136,12 @@ function wp_minio_sync_render_settings_page()
     }
 
     if (isset($_POST['test_connection'])) {
+        check_admin_referer('wp_minio_sync_test_connection');
         $result = wp_minio_sync_test_connection();
         if ($result === true) {
-            add_settings_error('wp_minio_sync_messages', 'wp_minio_sync_success', 'Conexão bem-sucedida! Credenciais e assinatura OK.', 'updated');
+            add_settings_error('wp_minio_sync_messages', 'wp_minio_sync_success', __('Conexão bem-sucedida! Credenciais e assinatura OK.', 'wp-minio-sync'), 'updated');
         } else {
-            add_settings_error('wp_minio_sync_messages', 'wp_minio_sync_error', 'Falha na conexão: ' . esc_html($result), 'error');
+            add_settings_error('wp_minio_sync_messages', 'wp_minio_sync_error', __('Falha na conexão: ', 'wp-minio-sync') . esc_html($result), 'error');
         }
     }
 
@@ -149,42 +150,43 @@ function wp_minio_sync_render_settings_page()
     settings_errors('wp_minio_sync_messages');
 ?>
     <div class="wrap">
-        <h1>WP MinIO Sync - Configurações</h1>
+        <h1><?php esc_html_e('WP MinIO Sync - Configurações', 'wp-minio-sync'); ?></h1>
         <form method="post" action="options.php">
             <?php
             settings_fields('wp_minio_sync_options_group');
             do_settings_sections('wp-minio-sync');
-            submit_button('Salvar Alterações');
+            submit_button(__('Salvar Alterações', 'wp-minio-sync'));
             ?>
         </form>
         <form method="post" style="display:inline-block; margin-right:15px;">
+            <?php wp_nonce_field('wp_minio_sync_test_connection'); ?>
             <input type="hidden" name="test_connection" value="1" />
-            <?php submit_button('Testar Conexão', 'secondary'); ?>
+            <?php submit_button(__('Testar Conexão', 'wp-minio-sync'), 'secondary'); ?>
         </form>
         <hr>
         <div id="wp-minio-sync-status" style="margin-bottom:10px; padding:5px; border:1px solid #ccc; width:60%; max-width:600px;">
-            <p><strong>Status:</strong> Aguardando...</p>
-            <p id="wp-minio-sync-progress">Total sincronizados: <?php echo intval($total_synced); ?></p>
+            <p><strong><?php esc_html_e('Status:', 'wp-minio-sync'); ?></strong> <?php esc_html_e('Aguardando...', 'wp-minio-sync'); ?></p>
+            <p id="wp-minio-sync-progress"><?php esc_html_e('Total sincronizados:', 'wp-minio-sync'); ?> <?php echo intval($total_synced); ?></p>
         </div>
-        <button id="wp-minio-sync-btn-cycle" class="button button-primary">Sincronizar Mídas</button>
+        <button id="wp-minio-sync-btn-cycle" class="button button-primary"><?php esc_html_e('Sincronizar Mídias', 'wp-minio-sync'); ?></button>
         <hr>
-        <h2>Baixar de Mídias por Período em Lote</h2>
+        <h2><?php esc_html_e('Baixar Mídias por Período em Lote', 'wp-minio-sync'); ?></h2>
         <div id="wp-minio-sync-download-period-status" style="margin-top:10px; padding:5px; border:1px solid #ccc; width:60%; max-width:600px;">
-            <p><strong>Status:</strong> Aguardando...</p>
-            <p id="wp-minio-sync-download-period-progress" data-total="0">Total baixados: 0</p>
+            <p><strong><?php esc_html_e('Status:', 'wp-minio-sync'); ?></strong> <?php esc_html_e('Aguardando...', 'wp-minio-sync'); ?></p>
+            <p id="wp-minio-sync-download-period-progress" data-total="0"><?php esc_html_e('Total baixados:', 'wp-minio-sync'); ?> 0</p>
         </div>
         <form id="wp-minio-sync-download-period-form">
             <table class="form-table">
                 <tr>
-                    <th scope="row"><label for="wp-minio-sync-start-date-period">Data Início</label></th>
+                    <th scope="row"><label for="wp-minio-sync-start-date-period"><?php esc_html_e('Data Início', 'wp-minio-sync'); ?></label></th>
                     <td><input type="date" id="wp-minio-sync-start-date-period" name="start_date" required></td>
                 </tr>
                 <tr>
-                    <th scope="row"><label for="wp-minio-sync-end-date-period">Data Fim</label></th>
+                    <th scope="row"><label for="wp-minio-sync-end-date-period"><?php esc_html_e('Data Fim', 'wp-minio-sync'); ?></label></th>
                     <td><input type="date" id="wp-minio-sync-end-date-period" name="end_date" required></td>
                 </tr>
             </table>
-            <button type="button" id="wp-minio-sync-download-period-btn-cycle" class="button button-primary">Baixar Mídias por Período</button>
+            <button type="button" id="wp-minio-sync-download-period-btn-cycle" class="button button-primary"><?php esc_html_e('Baixar Mídias por Período', 'wp-minio-sync'); ?></button>
         </form>
     </div>
     <?php
@@ -192,9 +194,12 @@ function wp_minio_sync_render_settings_page()
 
 /* Enfileira os scripts e localiza variáveis para o JavaScript de sincronização. */
 add_action('admin_enqueue_scripts', 'wp_minio_sync_admin_enqueue');
-function wp_minio_sync_admin_enqueue()
+function wp_minio_sync_admin_enqueue($hook_suffix)
 {
-    wp_enqueue_script('wp-minio-sync', plugins_url('assets/js/wp-minio-sync.js', WP_MINIO_SYNC_MAIN_FILE), ['jquery'], '1.0', true);
+    if ('toplevel_page_wp-minio-sync' !== $hook_suffix) {
+        return;
+    }
+    wp_enqueue_script('wp-minio-sync', plugins_url('assets/js/wp-minio-sync.js', WP_MINIO_SYNC_MAIN_FILE), ['jquery'], WP_MINIO_SYNC_VERSION, true);
     $ajax_object = [
         'ajax_url' => admin_url('admin-ajax.php'),
         'nonce'    => wp_create_nonce('wp_minio_sync_nonce'),
@@ -217,9 +222,9 @@ function wp_minio_sync_media_column_content($column_name, $post_id)
     if ('minio_sync' === $column_name) {
         $synced = get_post_meta($post_id, '_minio_synced', true);
         if ($synced) {
-            echo '<span style="color:green;">' . __('Sincronizado', 'wp-minio-sync') . '</span>';
+            echo '<span style="color:green;">' . esc_html__('Sincronizado', 'wp-minio-sync') . '</span>';
         } else {
-            echo '<span style="color:red;">' . __('Não Sincronizado', 'wp-minio-sync') . '</span>';
+            echo '<span style="color:red;">' . esc_html__('Não Sincronizado', 'wp-minio-sync') . '</span>';
         }
     }
 }
@@ -230,12 +235,12 @@ function wp_minio_sync_media_filter()
 {
     $screen = get_current_screen();
     if (isset($screen->post_type) && $screen->post_type === 'attachment') {
-        $selected = isset($_GET['minio_sync_filter']) ? sanitize_text_field($_GET['minio_sync_filter']) : '';
+        $selected = isset($_GET['minio_sync_filter']) ? sanitize_text_field(wp_unslash($_GET['minio_sync_filter'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
     ?>
         <select name="minio_sync_filter">
-            <option value=""><?php _e('Todos', 'wp-minio-sync'); ?></option>
-            <option value="synced" <?php selected($selected, 'synced'); ?>><?php _e('Sincronizado', 'wp-minio-sync'); ?></option>
-            <option value="not_synced" <?php selected($selected, 'not_synced'); ?>><?php _e('Não Sincronizado', 'wp-minio-sync'); ?></option>
+            <option value=""><?php esc_html_e('Todos', 'wp-minio-sync'); ?></option>
+            <option value="synced" <?php selected($selected, 'synced'); ?>><?php esc_html_e('Sincronizado', 'wp-minio-sync'); ?></option>
+            <option value="not_synced" <?php selected($selected, 'not_synced'); ?>><?php esc_html_e('Não Sincronizado', 'wp-minio-sync'); ?></option>
         </select>
 <?php
     }
@@ -245,8 +250,8 @@ function wp_minio_sync_media_filter()
 add_filter('request', 'wp_minio_sync_filter_query');
 function wp_minio_sync_filter_query($vars)
 {
-    if (isset($_GET['minio_sync_filter']) && '' !== $_GET['minio_sync_filter']) {
-        $filter = sanitize_text_field($_GET['minio_sync_filter']);
+    if (isset($_GET['minio_sync_filter']) && '' !== $_GET['minio_sync_filter']) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $filter = sanitize_text_field(wp_unslash($_GET['minio_sync_filter'])); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         if ('synced' === $filter) {
             $vars['meta_key']    = '_minio_synced';
             $vars['meta_compare'] = 'EXISTS';
